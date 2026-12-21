@@ -1,0 +1,168 @@
+// Browser tests. By default they serve ./src on a loopback port; set BASE_URL to test a deployed site:
+//   BASE_URL=https://nineholes.cheridesigns.co.za npm run test:e2e
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { createServer } from 'node:http';
+import { readFile } from 'node:fs/promises';
+import { extname, join, normalize } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { chromium } from 'playwright';
+
+const ROOT = fileURLToPath(new URL('../../src/', import.meta.url));
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json' };
+
+let server; let browser; let baseUrl = process.env.BASE_URL;
+
+before(async () => {
+  if (!baseUrl) {
+    server = createServer(async (req, res) => {
+      const path = normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname)).replace(/^(\.\.[/\\])+/, '');
+      const file = join(ROOT, path.endsWith('/') ? `${path}index.html` : path);
+      if (!file.startsWith(ROOT)) { res.writeHead(403).end(); return; }
+      try {
+        const body = await readFile(file);
+        res.writeHead(200, { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream' }).end(body);
+      } catch { res.writeHead(404).end('not found'); }
+    });
+    await new Promise((r) => server.listen(0, '127.0.0.1', r));
+    baseUrl = `http://127.0.0.1:${server.address().port}/`;
+  }
+  browser = await chromium.launch();
+});
+after(async () => { await browser?.close(); server?.close(); });
+
+async function freshPage(viewport = { width: 1280, height: 860 }) {
+  const context = await browser.newContext({ viewport });
+  const page = await context.newPage();
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+  await page.goto(baseUrl);
+  await page.waitForSelector('.cell');
+  return { page, errors, context };
+}
+const cell = (page, i) => page.locator(`.cell[data-index="${i}"]`);
+const status = (page) => page.locator('#status').innerText();
+const state = (page) => page.evaluate(() => window.nineholes.game);
+
+test('loads with no console errors and an empty board', async () => {
+  const { page, errors, context } = await freshPage();
+  assert.equal(await page.title(), 'Nine Holes');
+  assert.equal(await page.locator('.cell').count(), 9);
+  assert.equal(await page.locator('.cell .piece').count(), 0);
+  assert.match(await status(page), /Red: drop a piece \(3 left\)/);
+  // Fonts come from Google; ignore offline font failures but nothing else.
+  assert.deepEqual(errors.filter((e) => !/fonts\.g/.test(e)), []);
+  await context.close();
+});
+
+test('X is red and O is blue', async () => {
+  const { page, context } = await freshPage();
+  await cell(page, 0).click();
+  await cell(page, 4).click();
+  const colors = await page.evaluate(() => ({
+    x: getComputedStyle(document.querySelector('.cell[data-index="0"] .x-stroke')).stroke,
+    o: getComputedStyle(document.querySelector('.cell[data-index="4"] .o-stroke')).stroke,
+  }));
+  const rgb = (s) => s.match(/\d+/g).map(Number);
+  const [xr, , xb] = rgb(colors.x); const [or, , ob] = rgb(colors.o);
+  assert.ok(xr > xb + 100, `X should be red, got ${colors.x}`);
+  assert.ok(ob > or + 100, `O should be blue, got ${colors.o}`);
+  await context.close();
+});
+
+test('full game: drop, move adjacent, win by column', async () => {
+  const { page, context } = await freshPage();
+  // X: 1 4 6  O: 0 2 5, then X slides 6 -> 7 to complete column 1-4-7.
+  for (const i of [1, 0, 4, 2, 6, 5]) await cell(page, i).click();
+  assert.match(await page.locator('#phase').innerText(), /move phase/i);
+  assert.match(await status(page), /Red: pick a piece to move/);
+  // Non-adjacent target is not offered.
+  await cell(page, 6).click();
+  assert.equal(await cell(page, 8).isDisabled(), true);
+  assert.equal(await cell(page, 7).isDisabled(), false);
+  await cell(page, 7).click();
+  assert.match(await status(page), /Red wins!/);
+  await page.locator('#dlg-result[open]').waitFor();
+  assert.match(await page.locator('#result-title').innerText(), /Red wins!/);
+  assert.equal(await page.locator('#score-X').innerText(), '1');
+  await page.locator('#btn-again').click();
+  const g = await state(page);
+  assert.equal(g.history.length, 0);
+  assert.equal(g.firstPlayer, 'O', 'starter alternates');
+  await context.close();
+});
+
+test('undo takes back a move and a recorded win', async () => {
+  const { page, context } = await freshPage();
+  for (const i of [0, 3, 1, 4, 2]) await cell(page, i).click();
+  assert.equal(await page.locator('#score-X').innerText(), '1');
+  await page.locator('#dlg-result[open]').waitFor();
+  await page.locator('#dlg-result [data-close]').click();
+  await page.locator('#btn-undo').click();
+  assert.equal(await page.locator('#score-X').innerText(), '0');
+  assert.equal((await state(page)).status, 'playing');
+  await context.close();
+});
+
+test('game, names and theme survive a reload', async () => {
+  const { page, context } = await freshPage();
+  await cell(page, 4).click();
+  await page.locator('#name-X').fill('Chad');
+  await page.locator('#btn-themes').click();
+  await page.locator('.theme-card[data-theme="midnight"]').click();
+  await page.locator('#dlg-themes [data-close]').click();
+  await page.reload();
+  await page.waitForSelector('.cell');
+  assert.equal(await page.locator('html').getAttribute('data-theme'), 'midnight');
+  assert.equal(await page.locator('#name-X').inputValue(), 'Chad');
+  assert.equal(await cell(page, 4).locator('.x-stroke').count(), 2);
+  assert.match(await status(page), /Blue: drop a piece/);
+  await context.close();
+});
+
+test('every theme renders the board', async () => {
+  const { page, context } = await freshPage();
+  const ids = await page.locator('.theme-card').evaluateAll((els) => els.map((e) => e.dataset.theme));
+  assert.ok(ids.length >= 5);
+  for (const id of ids) {
+    await page.evaluate((t) => document.querySelector(`.theme-card[data-theme="${t}"]`).click(), id);
+    assert.equal(await page.locator('html').getAttribute('data-theme'), id);
+    const box = await page.locator('#board').boundingBox();
+    assert.ok(box.width > 200 && Math.abs(box.width - box.height) < 2);
+  }
+  await context.close();
+});
+
+test('anywhere rule lets a piece jump', async () => {
+  const { page, context } = await freshPage();
+  await page.locator('#btn-settings').click();
+  await page.locator('input[name="moveRule"][value="anywhere"]').check();
+  await page.locator('#settings-form button[type="submit"]').click();
+  for (const i of [0, 1, 4, 5, 8, 6]) await cell(page, i).click();
+  await cell(page, 0).click();
+  assert.equal(await cell(page, 2).isDisabled(), false, 'non-adjacent hole is allowed');
+  await context.close();
+});
+
+test('keyboard play works', async () => {
+  const { page, context } = await freshPage();
+  await cell(page, 4).focus();
+  await page.keyboard.press('Enter');
+  assert.equal((await state(page)).board[4], 'X');
+  // Focus moves to the nearest open hole (1, directly above); arrow right reaches 2.
+  assert.equal(await page.evaluate(() => document.activeElement.dataset.index), '1');
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('Enter');
+  assert.equal((await state(page)).board[2], 'O');
+  await context.close();
+});
+
+test('fits a phone screen without horizontal scroll', async () => {
+  const { page, context } = await freshPage({ width: 375, height: 740 });
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  assert.ok(overflow <= 0, `page overflows by ${overflow}px`);
+  const box = await page.locator('#board').boundingBox();
+  assert.ok(box.x >= 0 && box.x + box.width <= 375);
+  await context.close();
+});

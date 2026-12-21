@@ -1,0 +1,10 @@
+{
+  "name": "Nine Holes",
+  "short_name": "Nine Holes",
+  "description": "Two-player Nine Holes with red X's and blue O's.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#f4ecdc",
+  "theme_color": "#f4ecdc",
+  "icons": [{ "src": "favicon.svg", "sizes": "any", "type": "image/svg+xml" }]
+}

@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en" data-theme="paper">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Nine Holes</title>
+  <meta name="description" content="Nine Holes: the centuries-old alignment game, played with red X's and blue O's. Two players, one screen.">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+  <meta name="theme-color" content="#f4ecdc">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&family=Caveat:wght@600;700&family=Cinzel:wght@600;700&family=Orbitron:wght@600;800&display=swap">
+  <link rel="stylesheet" href="css/styles.css">
+  <script type="module" src="js/app.js"></script>
+</head>
+<body>
+  <div class="backdrop" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <h1 class="brand"><span class="brand-x">X</span>Nine Holes<span class="brand-o">O</span></h1>
+    <nav class="top-actions" aria-label="Game menu">
+      <button class="icon-btn" id="btn-themes" type="button" aria-haspopup="dialog" aria-controls="dlg-themes" title="Themes">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.8-.8 1.8-1.7 0-.5-.2-.9-.5-1.2-.3-.3-.5-.7-.5-1.2 0-1 .8-1.7 1.8-1.7H17a4 4 0 0 0 4-4c0-4.4-4-8.2-9-8.2Z"/><circle cx="7.5" cy="11" r="1.4"/><circle cx="10.5" cy="7" r="1.4"/><circle cx="15" cy="7.5" r="1.4"/></svg>
+        <span class="label">Themes</span>
+      </button>
+      <button class="icon-btn" id="btn-settings" type="button" aria-haspopup="dialog" aria-controls="dlg-settings" title="Settings">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>
+        <span class="label">Settings</span>
+      </button>
+      <button class="icon-btn" id="btn-rules" type="button" aria-haspopup="dialog" aria-controls="dlg-rules" title="How to play">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6M12 17h.01"/></svg>
+        <span class="label">Rules</span>
+      </button>
+    </nav>
+  </header>
+
+  <main class="layout">
+    <section class="player player-x" data-player="X" aria-label="Red X player">
+      <div class="player-mark" aria-hidden="true"><svg viewBox="0 0 100 100"><path class="x-stroke" d="M25 25 75 75M75 25 25 75"/></svg></div>
+      <label class="sr-only" for="name-X">Red X player name</label>
+      <input class="player-name" id="name-X" maxlength="16" autocomplete="off" spellcheck="false">
+      <div class="hand" aria-label="Pieces in hand"></div>
+      <div class="score"><span class="score-value" id="score-X">0</span><span class="score-label">wins</span></div>
+    </section>
+
+    <section class="arena">
+      <p class="status" id="status" role="status" aria-live="polite"></p>
+      <div class="board-wrap">
+        <div class="board" id="board" role="grid" aria-label="Nine Holes board">
+          <svg class="board-lines" viewBox="0 0 300 300" aria-hidden="true">
+            <defs>
+              <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+                <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="7"/>
+                <feDisplacementMap in="SourceGraphic" scale="2.5"/>
+              </filter>
+            </defs>
+            <rect class="frame" x="6" y="6" width="288" height="288" rx="22"/>
+            <path class="grid" d="M50 50H250M50 150H250M50 250H250M50 50V250M150 50V250M250 50V250"/>
+            <path class="win-line" id="win-line" d=""/>
+          </svg>
+        </div>
+      </div>
+      <div class="phase-pill" id="phase"></div>
+      <div class="controls">
+        <button class="btn" id="btn-undo" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>
+          Undo
+        </button>
+        <button class="btn btn-primary" id="btn-new" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+          New game
+        </button>
+      </div>
+    </section>
+
+    <section class="player player-o" data-player="O" aria-label="Blue O player">
+      <div class="player-mark" aria-hidden="true"><svg viewBox="0 0 100 100"><circle class="o-stroke" cx="50" cy="50" r="26"/></svg></div>
+      <label class="sr-only" for="name-O">Blue O player name</label>
+      <input class="player-name" id="name-O" maxlength="16" autocomplete="off" spellcheck="false">
+      <div class="hand" aria-label="Pieces in hand"></div>
+      <div class="score"><span class="score-value" id="score-O">0</span><span class="score-label">wins</span></div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <span>Draws: <strong id="score-draws">0</strong></span>
+    <button class="link-btn" id="btn-reset-scores" type="button">Reset scores</button>
+  </footer>
+
+  <!-- Result -->
+  <dialog class="sheet result" id="dlg-result" aria-labelledby="result-title">
+    <div class="result-mark" id="result-mark" aria-hidden="true"></div>
+    <h2 id="result-title"></h2>
+    <p id="result-detail"></p>
+    <div class="sheet-actions">
+      <button class="btn" type="button" data-close>View board</button>
+      <button class="btn btn-primary" type="button" id="btn-again">Play again</button>
+    </div>
+  </dialog>
+
+  <!-- Themes -->
+  <dialog class="sheet" id="dlg-themes" aria-labelledby="themes-title">
+    <h2 id="themes-title">Choose a theme</h2>
+    <div class="theme-grid" id="theme-grid" role="radiogroup" aria-labelledby="themes-title"></div>
+    <div class="sheet-actions"><button class="btn btn-primary" type="button" data-close>Done</button></div>
+  </dialog>
+
+  <!-- Settings -->
+  <dialog class="sheet" id="dlg-settings" aria-labelledby="settings-title">
+    <h2 id="settings-title">Settings</h2>
+    <form id="settings-form" method="dialog">
+      <fieldset>
+        <legend>Moving pieces</legend>
+        <label class="choice"><input type="radio" name="moveRule" value="adjacent"> <span><strong>Adjacent</strong> - slide to a neighbouring hole along a line (traditional)</span></label>
+        <label class="choice"><input type="radio" name="moveRule" value="anywhere"> <span><strong>Anywhere</strong> - jump to any empty hole (variant)</span></label>
+      </fieldset>
+      <fieldset>
+        <legend>Who starts</legend>
+        <label class="choice"><input type="radio" name="starter" value="alternate"> <span><strong>Alternate</strong> - take turns starting each game</span></label>
+        <label class="choice"><input type="radio" name="starter" value="loser"> <span><strong>Loser starts</strong> - the last game's loser goes first</span></label>
+        <label class="choice"><input type="radio" name="starter" value="X"> <span><strong>Red X</strong> always starts</span></label>
+        <label class="choice"><input type="radio" name="starter" value="O"> <span><strong>Blue O</strong> always starts</span></label>
+      </fieldset>
+      <fieldset>
+        <legend>Extras</legend>
+        <label class="choice"><input type="checkbox" name="sound"> <span>Sound effects</span></label>
+        <label class="choice"><input type="checkbox" name="hints"> <span>Highlight where a selected piece can move</span></label>
+      </fieldset>
+      <p class="fine">Rule changes apply from the next new game.</p>
+      <div class="sheet-actions"><button class="btn btn-primary" type="submit">Done</button></div>
+    </form>
+  </dialog>
+
+  <!-- Rules -->
+  <dialog class="sheet rules" id="dlg-rules" aria-labelledby="rules-title">
+    <h2 id="rules-title">How to play</h2>
+    <ol>
+      <li><strong>Drop.</strong> Each player has three pieces. Take turns dropping one piece into any empty hole.</li>
+      <li><strong>Move.</strong> Once all six pieces are down, take turns moving one of your pieces to an empty neighbouring hole, along a line (up, down, left or right). The <em>Anywhere</em> setting lets pieces jump to any empty hole.</li>
+      <li><strong>Win.</strong> Be the first to line up your three pieces in a row or a column. Diagonals do not count. You can win while dropping or while moving.</li>
+    </ol>
+    <p class="fine">If a player cannot move, their turn passes. A position repeated three times is a draw.
+      Nine Holes is centuries old and was popular in England; it is a cousin of three men's morris and tic-tac-toe.</p>
+    <div class="sheet-actions"><button class="btn btn-primary" type="button" data-close>Let's play</button></div>
+  </dialog>
+</body>
+</html>
