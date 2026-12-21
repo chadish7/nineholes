@@ -1,5 +1,6 @@
 // Browser tests. By default they serve ./src on a loopback port; set BASE_URL to test a deployed site:
 //   BASE_URL=https://nineholes.cheridesigns.co.za npm run test:e2e
+// Add RESOLVE_IP=<public ip> if local DNS sends the hostname somewhere else.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
@@ -27,7 +28,9 @@ before(async () => {
     await new Promise((r) => server.listen(0, '127.0.0.1', r));
     baseUrl = `http://127.0.0.1:${server.address().port}/`;
   }
-  browser = await chromium.launch();
+  // RESOLVE_IP pins the site's hostname, for networks whose DNS points it at a private address.
+  const args = process.env.RESOLVE_IP ? [`--host-resolver-rules=MAP ${new URL(baseUrl).hostname} ${process.env.RESOLVE_IP}`] : [];
+  browser = await chromium.launch({ args });
 });
 after(async () => { await browser?.close(); server?.close(); });
 
