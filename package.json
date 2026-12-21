@@ -1,0 +1,19 @@
+{
+  "name": "nineholes",
+  "version": "1.0.0",
+  "description": "Nine Holes: a two-player, same-device alignment game played with red X's and blue O's.",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "python3 -m http.server 8080 --bind 127.0.0.1 --directory src",
+    "test": "node --test 'tests/unit/*.test.js'",
+    "test:e2e": "node --test 'tests/e2e/*.test.js'",
+    "test:all": "npm test && npm run test:e2e",
+    "deploy": "./scripts/deploy.sh",
+    "smoke": "./scripts/smoke.sh"
+  },
+  "devDependencies": {
+    "playwright": "^1.57.0"
+  },
+  "license": "UNLICENSED"
+}
