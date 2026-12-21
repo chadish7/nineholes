@@ -31,5 +31,6 @@ Read `README.md` for what the project is, the rules of the game, the layout and 
 
 - Deploy with `npm run deploy`, then verify with `npm run smoke` and `BASE_URL=https://nineholes.cheridesigns.co.za npm run test:e2e`. Report failures; do not call a deploy done until both pass.
 - Deploy only committed code so `version.txt` names a real commit.
+- `deploy.sh` adds `?v=<commit>` to the stylesheet, `app.js` and the `./game.js` import. If you rename or add a CSS/JS file, update those `sed` lines and the checks after them, or browsers will keep the old file. Never add `?v=` to files in `src/` by hand.
 - The server hosts many other sites. Touch only `/home/cheridesigns-nineholes/`. Do not edit nginx vhosts, other sites, or CloudPanel settings without asking. Never delete `.well-known/` from the site root (Let's Encrypt renewals use it).
 - The developer's LAN resolves `*.cheridesigns.co.za` to a private name. If DNS fails locally, pass `RESOLVE_IP` with the public IP (`dig +short nineholes.cheridesigns.co.za @1.1.1.1`) instead of changing DNS or `/etc/hosts`.

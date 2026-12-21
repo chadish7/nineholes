@@ -62,7 +62,7 @@ The site is a CloudPanel **static site** (`nineholes.cheridesigns.co.za`, site u
 
 ```sh
 npm run deploy   # runs unit tests, rsyncs src/ over SSH, writes version.txt
-npm run smoke    # checks TLS, the HTTP->HTTPS redirect, every asset and the live version
+npm run smoke    # checks TLS, the HTTP->HTTPS redirect, every asset, the live version and versioned asset URLs
 ```
 
 `deploy.sh` expects an SSH host alias `cloudpanel` whose user has passwordless `sudo`. Override with `DEPLOY_HOST`, `DEPLOY_DOMAIN` and `DEPLOY_SITE_USER`. Set `SKIP_TESTS=1` to skip the unit tests.
@@ -70,3 +70,5 @@ npm run smoke    # checks TLS, the HTTP->HTTPS redirect, every asset and the liv
 If your local network resolves the domain to a private address, pin the public IP for testing with `RESOLVE_IP=<ip>` on `smoke.sh` and `test:e2e`.
 
 `https://nineholes.cheridesigns.co.za/version.txt` shows the commit that is live.
+
+CloudPanel serves CSS and JS with a 10-year cache lifetime. `deploy.sh` therefore publishes a copy of `src/` in which `index.html` and `app.js` reference their assets as `?v=<commit>`, so every deploy reaches browsers immediately. The files in the repo stay unversioned.
