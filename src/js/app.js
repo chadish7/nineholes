@@ -173,6 +173,9 @@ function render({ enter = null, moved = null } = {}) {
     }
   }
 
+  // Dashed diagonal guides follow the current game's rule, not the pending setting.
+  boardEl.classList.toggle('diagonals', game.diagonals);
+
   // Win line across the three holes (cell centres sit at 50/150/250 in the 300 viewBox).
   if (game.winLine) {
     const c = (i) => [50 + (i % 3) * 100, 50 + Math.floor(i / 3) * 100];

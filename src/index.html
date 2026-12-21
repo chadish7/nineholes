@@ -58,6 +58,8 @@
             </defs>
             <rect class="frame" x="6" y="6" width="288" height="288" rx="22"/>
             <path class="grid" d="M50 50H250M50 150H250M50 250H250M50 50V250M150 50V250M250 50V250"/>
+            <!-- Shown only in the diagonals-win variant. Dashed: they win, but pieces do not move along them. -->
+            <path class="diag-lines" id="diag-lines" d="M50 50L250 250M250 50L50 250"/>
             <path class="win-line" id="win-line" d=""/>
           </svg>
         </div>
@@ -143,7 +145,7 @@
     <ol>
       <li><strong>Drop.</strong> Each player has three pieces. Take turns dropping one piece into any empty hole.</li>
       <li><strong>Move.</strong> Once all six pieces are down, take turns moving one of your pieces to an empty neighbouring hole, along a line (up, down, left or right). The <em>Anywhere</em> setting lets pieces jump to any empty hole.</li>
-      <li><strong>Win.</strong> Be the first to line up your three pieces in a row or a column. Diagonals do not count unless you turn on the <em>Diagonals win</em> setting. You can win while dropping or while moving.</li>
+      <li><strong>Win.</strong> Be the first to line up your three pieces in a row or a column. Diagonals do not count unless you turn on the <em>Diagonals win</em> setting, which adds dashed diagonal lines to the board. You can win while dropping or while moving.</li>
     </ol>
     <p class="fine">If a player cannot move, their turn passes. A position repeated three times is a draw.
       Nine Holes is centuries old and was popular in England; it is a cousin of three men's morris and tic-tac-toe.</p>

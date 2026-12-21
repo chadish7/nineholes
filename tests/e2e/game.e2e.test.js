@@ -150,6 +150,8 @@ test('anywhere rule lets a piece jump', async () => {
 
 test('diagonals variant: off by default, wins when turned on', async () => {
   const { page, context } = await freshPage();
+  const diagOpacity = () => page.locator('#diag-lines').evaluate((el) => Number(getComputedStyle(el).opacity));
+  assert.equal(await diagOpacity(), 0, 'diagonal lines hidden by default');
   for (const i of [0, 1, 4, 2, 8]) await cell(page, i).click();
   assert.equal((await state(page)).status, 'playing', 'diagonal does not win by default');
 
@@ -158,6 +160,7 @@ test('diagonals variant: off by default, wins when turned on', async () => {
   await page.locator('input[name="diagonals"]').check();
   await page.locator('#settings-form button[type="submit"]').click();
   assert.match(await page.locator('#phase').innerText(), /diagonals win/i);
+  await page.waitForFunction(() => Number(getComputedStyle(document.querySelector('#diag-lines')).opacity) > 0.5);
   const first = (await state(page)).turn;
   // First player takes the main diagonal while the other fills the top row's gaps.
   for (const i of [0, 1, 4, 2, 8]) await cell(page, i).click();

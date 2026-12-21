@@ -15,7 +15,7 @@ If a player has no legal move, their turn passes. If neither player can move, or
 ## Features
 
 - Seven themes: Paper, Midnight Neon, Walnut, Chalkboard, Sakura, Arctic Glass and Sunset. X is red and O is blue in every theme.
-- Settings: traditional adjacent moves or the "move anywhere" variant; a "diagonals win" variant (diagonal lines also count as three in a row, while pieces still move only along the lines); who starts (alternate, loser starts, always X, always O); sound effects; move hints.
+- Settings: traditional adjacent moves or the "move anywhere" variant; a "diagonals win" variant (the board shows dashed diagonal lines, and they also count as three in a row; pieces still move only along the solid lines); who starts (alternate, loser starts, always X, always O); sound effects; move hints.
 - Editable player names, a running score with draws, and undo (undoing a winning move takes the win back off the score).
 - The game, scores, names, theme and settings are saved in the browser's `localStorage`, so a reload resumes the game.
 - Keyboard play (Tab or arrow keys to move between holes, Enter or Space to act, Esc to cancel a selection), screen-reader labels, and reduced-motion support.

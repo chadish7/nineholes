@@ -182,6 +182,12 @@ html[data-theme="midnight"] .board-lines .grid { filter: drop-shadow(0 0 6px var
 html[data-theme="chalk"] .board-lines .grid { stroke-dasharray: 14 3 22 2; opacity: .85; animation: none; }
 html[data-theme="paper"] .board-lines .grid { stroke-dasharray: none; animation: none; filter: url(#rough); }
 @keyframes draw-grid { from { stroke-dashoffset: 1200; } }
+.board-lines .diag-lines {
+  fill: none; stroke: var(--line); stroke-width: calc(var(--line-width) * .8); stroke-linecap: round;
+  stroke-dasharray: 2 12; opacity: 0; transition: opacity .4s;
+}
+.board.diagonals .board-lines .diag-lines { opacity: .55; }
+html[data-theme="midnight"] .board-lines .diag-lines { filter: drop-shadow(0 0 4px var(--line)); }
 .win-line {
   fill: none; stroke: var(--accent); stroke-width: 14; stroke-linecap: round; opacity: 0;
   stroke-dasharray: 400; stroke-dashoffset: 400; /* longer than a padded diagonal (~340) */
