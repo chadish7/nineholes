@@ -57,6 +57,37 @@ test('diagonals do not win', () => {
   assert.equal(findWinLine(g.board, 'X'), null);
 });
 
+test('diagonal variant: a diagonal wins during the drop phase', () => {
+  const g = play(createGame({ diagonals: true }), [drop(0), drop(1), drop(4), drop(2), drop(8)]);
+  assert.equal(g.status, 'won');
+  assert.equal(g.winner, 'X');
+  assert.deepEqual(g.winLine, [0, 4, 8]);
+});
+
+test('diagonal variant: the anti-diagonal wins too', () => {
+  const g = play(createGame({ diagonals: true }), [drop(2), drop(0), drop(4), drop(1), drop(6)]);
+  assert.deepEqual(g.winLine, [2, 4, 6]);
+});
+
+test('diagonal variant: a move can complete a diagonal', () => {
+  // X: 0 4 7  O: 1 3 5. Empty: 2 6 8. X slides 7 -> 8 to make 0 4 8.
+  const g0 = play(createGame({ diagonals: true }), [drop(0), drop(1), drop(4), drop(3), drop(7), drop(5)]);
+  assert.equal(g0.status, 'playing');
+  const g = applyAction(g0, move(7, 8));
+  assert.equal(g.winner, 'X');
+  assert.deepEqual(g.winLine, [0, 4, 8]);
+});
+
+test('diagonal variant keeps orthogonal movement and survives undo', () => {
+  const g = play(createGame({ diagonals: true }), [drop(0), drop(1), drop(4), drop(5), drop(3), drop(7)]);
+  assert.deepEqual(targetsFrom(g, 4).sort(), [], 'centre has no empty orthogonal neighbour');
+  assert.equal(undo(g).diagonals, true);
+});
+
+test('rejects a non-boolean diagonals option', () => {
+  assert.throws(() => createGame({ diagonals: 'yes' }));
+});
+
 test('after six drops the game enters the move phase', () => {
   // X: 0 4 8 (diagonal, not a win)  O: 1 5 6
   const g = play(createGame(), [drop(0), drop(1), drop(4), drop(5), drop(8), drop(6)]);

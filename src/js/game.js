@@ -8,11 +8,19 @@
 
 export const PIECES_PER_PLAYER = 3;
 
-/** Lines that win: rows and columns only. Nine Holes has no diagonal wins. */
+/** Lines that win in traditional Nine Holes: rows and columns only. */
 export const WIN_LINES = [
   [0, 1, 2], [3, 4, 5], [6, 7, 8],
   [0, 3, 6], [1, 4, 7], [2, 5, 8],
 ];
+
+/** Extra winning lines for the diagonal variant. Movement is unaffected. */
+export const DIAGONAL_LINES = [[0, 4, 8], [2, 4, 6]];
+
+/** The winning lines for a game's options. */
+export function winLines({ diagonals = false } = {}) {
+  return diagonals ? [...WIN_LINES, ...DIAGONAL_LINES] : WIN_LINES;
+}
 
 /** Orthogonal neighbours along the board's lines. */
 export const ADJACENT = [
@@ -29,14 +37,17 @@ export const REPETITION_LIMIT = 3;
 
 export const other = (player) => (player === 'X' ? 'O' : 'X');
 
-export function createGame({ firstPlayer = 'X', moveRule = 'adjacent' } = {}) {
+export function createGame({ firstPlayer = 'X', moveRule = 'adjacent', diagonals = false } = {}) {
   if (firstPlayer !== 'X' && firstPlayer !== 'O') throw new Error(`bad firstPlayer: ${firstPlayer}`);
   if (!MOVE_RULES.includes(moveRule)) throw new Error(`bad moveRule: ${moveRule}`);
+  if (typeof diagonals !== 'boolean') throw new Error(`bad diagonals: ${diagonals}`);
   const game = {
     board: Array(9).fill(null),
     turn: firstPlayer,
     firstPlayer,
     moveRule,
+    diagonals, // true: diagonal lines also win
+
     placed: { X: 0, O: 0 },
     status: 'playing', // 'playing' | 'won' | 'draw'
     winner: null,
@@ -59,8 +70,13 @@ export function phase(game) {
   return game.placed[game.turn] < PIECES_PER_PLAYER ? 'drop' : 'move';
 }
 
-export function findWinLine(board, player) {
-  return WIN_LINES.find((line) => line.every((i) => board[i] === player)) ?? null;
+export function findWinLine(board, player, lines = WIN_LINES) {
+  return lines.find((line) => line.every((i) => board[i] === player)) ?? null;
+}
+
+/** Game options needed to recreate a game from scratch (for undo and saving). */
+export function gameOptions(game) {
+  return { firstPlayer: game.firstPlayer, moveRule: game.moveRule, diagonals: game.diagonals };
 }
 
 /** Empty cells a piece at `from` may move to under the game's move rule. */
@@ -115,7 +131,7 @@ export function applyAction(game, action) {
   next.history.push({ ...action, player });
   next.lastSkip = null;
 
-  const line = findWinLine(next.board, player);
+  const line = findWinLine(next.board, player, winLines(next));
   if (line) {
     next.status = 'won';
     next.winner = player;
@@ -147,7 +163,7 @@ export function applyAction(game, action) {
 /** Rebuild the game without its last action. */
 export function undo(game) {
   if (game.history.length === 0) return game;
-  let g = createGame({ firstPlayer: game.firstPlayer, moveRule: game.moveRule });
+  let g = createGame(gameOptions(game));
   for (const { type, from, to } of game.history.slice(0, -1)) {
     g = applyAction(g, { type, from, to });
   }

@@ -40,6 +40,19 @@ for (const [theme, width, height] of shots) {
   await page.screenshot({ path: join(outDir, `${theme}.png`) });
   await page.close();
 }
+// A diagonal win, to check the angled win line.
+{
+  const page = await browser.newPage({ viewport: { width: 1280, height: 820 } });
+  await page.goto(url);
+  await page.evaluate(() => document.querySelector('.theme-card[data-theme="midnight"]').click());
+  await page.click('#btn-settings');
+  await page.check('input[name="diagonals"]');
+  await page.click('#settings-form button[type="submit"]');
+  for (const i of [2, 0, 4, 1, 6]) await page.click(`.cell[data-index="${i}"]`);
+  await page.waitForTimeout(800); // before the result dialog opens
+  await page.screenshot({ path: join(outDir, 'diagonal-win.png') });
+  await page.close();
+}
 await browser.close();
 server?.close();
-console.log(`saved ${shots.length} screenshots to ${outDir}`);
+console.log(`saved ${shots.length + 1} screenshots to ${outDir}`);

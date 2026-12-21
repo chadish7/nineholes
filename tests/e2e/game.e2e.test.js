@@ -148,6 +148,28 @@ test('anywhere rule lets a piece jump', async () => {
   await context.close();
 });
 
+test('diagonals variant: off by default, wins when turned on', async () => {
+  const { page, context } = await freshPage();
+  for (const i of [0, 1, 4, 2, 8]) await cell(page, i).click();
+  assert.equal((await state(page)).status, 'playing', 'diagonal does not win by default');
+
+  await page.locator('#btn-new').click();
+  await page.locator('#btn-settings').click();
+  await page.locator('input[name="diagonals"]').check();
+  await page.locator('#settings-form button[type="submit"]').click();
+  assert.match(await page.locator('#phase').innerText(), /diagonals win/i);
+  const first = (await state(page)).turn;
+  // First player takes the main diagonal while the other fills the top row's gaps.
+  for (const i of [0, 1, 4, 2, 8]) await cell(page, i).click();
+  const g = await state(page);
+  assert.equal(g.winner, first);
+  assert.deepEqual(g.winLine, [0, 4, 8]);
+  assert.match(await page.locator('#win-line').getAttribute('d'), /^M\S+ \S+L/);
+  await page.locator('#dlg-result[open]').waitFor();
+  assert.match(await page.locator('#result-detail').innerText(), /diagonal/);
+  await context.close();
+});
+
 test('keyboard play works', async () => {
   const { page, context } = await freshPage();
   await cell(page, 4).focus();

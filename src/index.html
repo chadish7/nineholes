@@ -117,6 +117,10 @@
         <label class="choice"><input type="radio" name="moveRule" value="anywhere"> <span><strong>Anywhere</strong> - jump to any empty hole (variant)</span></label>
       </fieldset>
       <fieldset>
+        <legend>Winning lines</legend>
+        <label class="choice"><input type="checkbox" name="diagonals"> <span><strong>Diagonals win</strong> - three in a diagonal also counts (variant; pieces still move along the lines)</span></label>
+      </fieldset>
+      <fieldset>
         <legend>Who starts</legend>
         <label class="choice"><input type="radio" name="starter" value="alternate"> <span><strong>Alternate</strong> - take turns starting each game</span></label>
         <label class="choice"><input type="radio" name="starter" value="loser"> <span><strong>Loser starts</strong> - the last game's loser goes first</span></label>
@@ -139,7 +143,7 @@
     <ol>
       <li><strong>Drop.</strong> Each player has three pieces. Take turns dropping one piece into any empty hole.</li>
       <li><strong>Move.</strong> Once all six pieces are down, take turns moving one of your pieces to an empty neighbouring hole, along a line (up, down, left or right). The <em>Anywhere</em> setting lets pieces jump to any empty hole.</li>
-      <li><strong>Win.</strong> Be the first to line up your three pieces in a row or a column. Diagonals do not count. You can win while dropping or while moving.</li>
+      <li><strong>Win.</strong> Be the first to line up your three pieces in a row or a column. Diagonals do not count unless you turn on the <em>Diagonals win</em> setting. You can win while dropping or while moving.</li>
     </ol>
     <p class="fine">If a player cannot move, their turn passes. A position repeated three times is a draw.
       Nine Holes is centuries old and was popular in England; it is a cousin of three men's morris and tic-tac-toe.</p>

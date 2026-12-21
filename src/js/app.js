@@ -1,6 +1,6 @@
 // Browser UI for Nine Holes. Game rules live in game.js; this file only renders and handles input.
 import {
-  createGame, applyAction, legalActions, phase, targetsFrom, undo, other, PIECES_PER_PLAYER,
+  createGame, applyAction, legalActions, phase, targetsFrom, undo, other, gameOptions, PIECES_PER_PLAYER,
 } from './game.js';
 
 const STORAGE_KEY = 'nineholes:v1';
@@ -19,7 +19,7 @@ const DEFAULTS = {
   theme: 'paper',
   names: { X: 'Red', O: 'Blue' },
   scores: { X: 0, O: 0, draws: 0 },
-  settings: { moveRule: 'adjacent', starter: 'alternate', sound: true, hints: true },
+  settings: { moveRule: 'adjacent', diagonals: false, starter: 'alternate', sound: true, hints: true },
   lastStarter: null,
   lastLoser: null,
   actions: null, // current game's action list, for resuming after reload
@@ -43,7 +43,7 @@ function load() {
 }
 function save() {
   state.actions = game.history.map(({ type, from, to }) => ({ type, from, to }));
-  state.gameOptions = { firstPlayer: game.firstPlayer, moveRule: game.moveRule };
+  state.gameOptions = gameOptions(game);
   try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch { /* private mode: ignore */ }
 }
 
@@ -73,7 +73,7 @@ function chooseStarter() {
 function newGameState() {
   const firstPlayer = chooseStarter();
   state.lastStarter = firstPlayer;
-  return createGame({ firstPlayer, moveRule: state.settings.moveRule });
+  return createGame({ firstPlayer, moveRule: state.settings.moveRule, diagonals: state.settings.diagonals });
 }
 
 // ---------- DOM ----------
@@ -177,9 +177,11 @@ function render({ enter = null, moved = null } = {}) {
   if (game.winLine) {
     const c = (i) => [50 + (i % 3) * 100, 50 + Math.floor(i / 3) * 100];
     const [a, b] = [c(game.winLine[0]), c(game.winLine[2])];
-    const horiz = a[1] === b[1];
+    // Extend the line a little past both end holes, along its own direction.
+    const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    const [ux, uy] = [(b[0] - a[0]) / len, (b[1] - a[1]) / len];
     const pad = 28;
-    const d = horiz ? `M${a[0] - pad} ${a[1]}H${b[0] + pad}` : `M${a[0]} ${a[1] - pad}V${b[1] + pad}`;
+    const d = `M${a[0] - ux * pad} ${a[1] - uy * pad}L${b[0] + ux * pad} ${b[1] + uy * pad}`;
     winLineEl.setAttribute('d', d);
     winLineEl.setAttribute('class', `win-line show ${game.winner}`);
   } else {
@@ -220,7 +222,8 @@ function render({ enter = null, moved = null } = {}) {
     else msg = ' choose where to move it';
     statusEl.append(who(game.turn), ':' + msg);
     if (game.lastSkip) statusEl.append(` (${label(game.lastSkip)} was blocked and passes)`);
-    phaseEl.textContent = ph === 'drop' ? 'Drop phase' : `Move phase - ${game.moveRule === 'adjacent' ? 'adjacent' : 'anywhere'}`;
+    const diag = game.diagonals ? ' - diagonals win' : '';
+    phaseEl.textContent = ph === 'drop' ? `Drop phase${diag}` : `Move phase - ${game.moveRule}${diag}`;
   }
 
   $('#btn-undo').disabled = game.history.length === 0;
@@ -289,7 +292,9 @@ function showResult() {
     dlg.classList.add(game.winner);
     mark.append(pieceSvg(game.winner, 'piece enter'));
     $('#result-title').textContent = `${label(game.winner)} wins!`;
-    $('#result-detail').textContent = `Three in a ${game.winLine[1] - game.winLine[0] === 1 ? 'row' : 'column'} after ${game.history.length} turns.`;
+    const step = game.winLine[1] - game.winLine[0];
+    const kind = { 1: 'a row', 3: 'a column' }[step] ?? 'a diagonal';
+    $('#result-detail').textContent = `Three in ${kind} after ${game.history.length} turns.`;
   } else {
     $('#result-title').textContent = "It's a draw";
     $('#result-detail').textContent = game.drawReason === 'repetition'
@@ -480,12 +485,15 @@ function wire() {
   form.addEventListener('change', () => {
     state.settings = {
       moveRule: form.elements.moveRule.value,
+      diagonals: form.elements.diagonals.checked,
       starter: form.elements.starter.value,
       sound: form.elements.sound.checked,
       hints: form.elements.hints.checked,
     };
     // Before anyone has moved, a rule change can apply straight away.
-    if (game.history.length === 0) game = createGame({ firstPlayer: game.firstPlayer, moveRule: state.settings.moveRule });
+    if (game.history.length === 0) {
+      game = createGame({ firstPlayer: game.firstPlayer, moveRule: state.settings.moveRule, diagonals: state.settings.diagonals });
+    }
     save();
     render();
   });

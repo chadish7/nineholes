@@ -8,14 +8,14 @@ Live at **https://nineholes.cheridesigns.co.za**
 
 1. **Drop.** Each player has three pieces. Players take turns dropping one piece into any empty hole.
 2. **Move.** Once all six pieces are on the board, players take turns moving one of their own pieces to an empty neighbouring hole along a line (up, down, left or right).
-3. **Win.** The first player to line up three pieces in a row or a column wins. Diagonals do not count. A win can come in either phase.
+3. **Win.** The first player to line up three pieces in a row or a column wins. Diagonals do not count, unless the **Diagonals win** variant is on. A win can come in either phase.
 
 If a player has no legal move, their turn passes. If neither player can move, or the same position comes up three times, the game is a draw.
 
 ## Features
 
 - Seven themes: Paper, Midnight Neon, Walnut, Chalkboard, Sakura, Arctic Glass and Sunset. X is red and O is blue in every theme.
-- Settings: traditional adjacent moves or the "move anywhere" variant; who starts (alternate, loser starts, always X, always O); sound effects; move hints.
+- Settings: traditional adjacent moves or the "move anywhere" variant; a "diagonals win" variant (diagonal lines also count as three in a row, while pieces still move only along the lines); who starts (alternate, loser starts, always X, always O); sound effects; move hints.
 - Editable player names, a running score with draws, and undo (undoing a winning move takes the win back off the score).
 - The game, scores, names, theme and settings are saved in the browser's `localStorage`, so a reload resumes the game.
 - Keyboard play (Tab or arrow keys to move between holes, Enter or Space to act, Esc to cancel a selection), screen-reader labels, and reduced-motion support.
@@ -47,7 +47,7 @@ npm start                         # http://127.0.0.1:8080
 npm test                          # rule tests
 npm run test:e2e                  # browser tests against a local copy of src/
 npm run test:all
-node scripts/screenshots.mjs screenshots   # writes screenshots/<theme>.png
+node scripts/screenshots.mjs screenshots   # writes screenshots/<theme>.png and diagonal-win.png
 ```
 
 To run the browser tests against the live site:

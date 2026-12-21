@@ -7,7 +7,8 @@ Read `README.md` for what the project is, the rules of the game, the layout and 
 - Keep the site dependency-free and build-free: plain HTML, CSS and ES modules in `src/`, served as-is. Do not add a bundler, framework or runtime dependency without asking. Dev-only tools go in `devDependencies`.
 - X is always red and O is always blue. A new theme may change the shade (`--x`, `--o`), never the hue.
 - Game rules live only in `src/js/game.js`. It must stay pure (no DOM, no `window`, no storage) and must not mutate its inputs. `src/js/app.js` renders and handles input; it must not re-implement rules.
-- Wins are rows and columns only; no diagonals. Moves default to orthogonal neighbours (`ADJACENT`).
+- By default wins are rows and columns only (`WIN_LINES`). Diagonal wins (`DIAGONAL_LINES`) apply only when the game's `diagonals` option is on, and never change movement. Moves default to orthogonal neighbours (`ADJACENT`).
+- Every game option must go through `createGame()` and `gameOptions()` so undo and save/restore keep it.
 - The page ships a strict Content-Security-Policy `<meta>` in `src/index.html`. No inline scripts, inline `<style>` blocks or `style="..."` attributes in markup. Setting styles from JS through `element.style` is fine. If you add an external origin, update the CSP in the same change.
 - Insert user-supplied text (player names) with `textContent`, never `innerHTML`.
 - Bump `STORAGE_KEY` in `app.js` if you change the saved-state shape in a way old data would break; `load()` must tolerate missing or malformed data.

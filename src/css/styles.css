@@ -184,7 +184,7 @@ html[data-theme="paper"] .board-lines .grid { stroke-dasharray: none; animation:
 @keyframes draw-grid { from { stroke-dashoffset: 1200; } }
 .win-line {
   fill: none; stroke: var(--accent); stroke-width: 14; stroke-linecap: round; opacity: 0;
-  stroke-dasharray: 260; stroke-dashoffset: 260;
+  stroke-dasharray: 400; stroke-dashoffset: 400; /* longer than a padded diagonal (~340) */
 }
 .win-line.show { opacity: .9; animation: win-line .6s .15s ease-out forwards; }
 .win-line.X { stroke: var(--x); } .win-line.O { stroke: var(--o); }
