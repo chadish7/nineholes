@@ -30,7 +30,16 @@ check /does-not-exist       404 ""
 http_code=$("${CURL[@]}" -o /dev/null -w '%{http_code}' "http://${URL#https://}/")
 if [[ "$http_code" == 301 || "$http_code" == 308 ]]; then echo "ok   http -> https redirect ($http_code)"; else echo "FAIL http gave $http_code"; fail=1; fi
 
-if "${CURL[@]}" "$URL/" | grep -q '<title>Nine Holes</title>'; then echo "ok   page title"; else echo "FAIL page title"; fail=1; fi
-echo "live version: $("${CURL[@]}" -f "$URL/version.txt" 2>/dev/null || echo unknown)"
+page=$("${CURL[@]}" "$URL/")
+if grep -q '<title>Nine Holes</title>' <<<"$page"; then echo "ok   page title"; else echo "FAIL page title"; fail=1; fi
+
+rev=$("${CURL[@]}" -f "$URL/version.txt" 2>/dev/null || echo unknown)
+echo "live version: $rev"
+# Assets are cached for years, so the page must reference them by the live version.
+if grep -qF "styles.css?v=${rev}" <<<"$page" && grep -qF "app.js?v=${rev}" <<<"$page"; then
+  echo "ok   asset URLs carry ?v=${rev}"
+else
+  echo "FAIL index.html asset URLs are not versioned with ${rev} (browsers would keep stale CSS/JS)"; fail=1
+fi
 
 exit $fail
