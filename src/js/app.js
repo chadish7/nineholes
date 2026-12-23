@@ -179,6 +179,8 @@ function render({ enter = null, moved = null } = {}) {
 
   // Dashed diagonal guides follow the current game's rule, not the pending setting.
   boardEl.classList.toggle('diagonals', game.diagonals);
+  // The board's border shows whose turn it is; it goes neutral when the game ends.
+  for (const p of ['X', 'O']) boardEl.classList.toggle(`turn-${p}`, game.status === 'playing' && game.turn === p);
 
   // Win line across the three holes (cell centres sit at 50/150/250 in the 300 viewBox).
   if (game.winLine) {

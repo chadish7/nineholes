@@ -173,7 +173,23 @@ svg { display: block; }
 }
 html[data-theme="walnut"] .board { box-shadow: var(--shadow), inset 0 2px 0 rgb(255 255 255 / .15), inset 0 -6px 12px rgb(0 0 0 / .3); }
 .board-lines { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
-.board-lines .frame { fill: none; stroke: var(--line); stroke-width: calc(var(--line-width) * .6); opacity: .35; }
+.board-lines .frame {
+  fill: none; stroke: var(--line); stroke-width: calc(var(--line-width) * .6); opacity: .35;
+  transition: stroke .35s, opacity .35s, stroke-width .35s;
+}
+/* Whose turn: the frame and an outer ring take the player's colour (each theme's own --x / --o). */
+.board.turn-X { --turn: var(--x); }
+.board.turn-O { --turn: var(--o); }
+.board.turn-X .board-lines .frame, .board.turn-O .board-lines .frame {
+  stroke: var(--turn); opacity: .9; stroke-width: calc(var(--line-width) * .8);
+}
+.board::after {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  box-shadow: 0 0 0 3px transparent; transition: box-shadow .35s;
+}
+.board.turn-X::after, .board.turn-O::after {
+  box-shadow: 0 0 0 3px var(--turn), 0 0 22px color-mix(in srgb, var(--turn) 45%, transparent);
+}
 .board-lines .grid {
   fill: none; stroke: var(--line); stroke-width: var(--line-width); stroke-linecap: round;
   stroke-dasharray: 1200; stroke-dashoffset: 0; animation: draw-grid 1.2s ease-out both;

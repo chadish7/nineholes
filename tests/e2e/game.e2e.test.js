@@ -74,6 +74,23 @@ test('X is red and O is blue', async () => {
   await context.close();
 });
 
+test('board border shows whose turn it is', async () => {
+  const { page, context } = await freshPage();
+  const ring = () => page.locator('#board').evaluate((el) => getComputedStyle(el, '::after').boxShadow);
+  const rgb = (s) => s.match(/\d+/g).slice(0, 3).map(Number);
+  await page.waitForTimeout(400); // let the colour transition settle
+  let [r, , b] = rgb(await ring());
+  assert.ok(r > b + 100, `red's turn: ring should be red, got ${await ring()}`);
+  await cell(page, 0).click();
+  assert.match(await page.locator('#board').getAttribute('class'), /turn-O/);
+  await page.waitForTimeout(400);
+  [r, , b] = rgb(await ring());
+  assert.ok(b > r + 100, `blue's turn: ring should be blue, got ${await ring()}`);
+  for (const i of [3, 1, 4, 2]) await cell(page, i).click(); // red wins the top row
+  assert.doesNotMatch(await page.locator('#board').getAttribute('class'), /turn-/);
+  await context.close();
+});
+
 test('full game: drop, move adjacent, win by column', async () => {
   const { page, context } = await freshPage();
   // X: 1 4 6  O: 0 2 5, then X slides 6 -> 7 to complete column 1-4-7.
