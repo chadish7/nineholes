@@ -21,7 +21,7 @@ REV="$(git rev-parse --short HEAD)$(git diff --quiet -- src || echo -dirty)"
 # index.html itself has no max-age, so browsers revalidate it and pick up the new URLs.
 STAGE="$(mktemp -d)"
 trap 'rm -rf "$STAGE"' EXIT
-cp -R src/ "$STAGE/"
+cp -R src/. "$STAGE/"  # src/. copies the contents on both GNU and BSD cp
 sed -i.bak \
   -e "s#href=\"css/styles.css\"#href=\"css/styles.css?v=${REV}\"#" \
   -e "s#src=\"js/app.js\"#src=\"js/app.js?v=${REV}\"#" \
