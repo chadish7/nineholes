@@ -236,6 +236,16 @@ html[data-theme="chalk"] .piece.enter .x-stroke, html[data-theme="chalk"] .piece
 .cell.selected .piece { transform: scale(1.14) translateY(-4px); }
 .cell.selected::before { box-shadow: inset 0 4px 10px rgb(0 0 0 / .18), 0 0 0 4px var(--accent); }
 .cell.movable { cursor: grab; }
+/* Dragging: own pieces take the touch gesture instead of the page scrolling. */
+.board { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.cell.movable, .cell.selected { touch-action: none; }
+.cell.lifted .piece { opacity: .25; transform: none; }
+.cell.drag-over::before { transform: scale(1.12); }
+.cell.drag-over .ghost { opacity: .35; }
+.drag-piece { position: fixed; z-index: 40; display: grid; place-items: center; pointer-events: none; }
+.drag-piece .piece { transform: scale(1.18); filter: drop-shadow(0 8px 8px rgb(0 0 0 / .3)); transition: none; }
+.drag-piece.returning { transition: left .2s var(--ease-out), top .2s var(--ease-out); }
+body.dragging, body.dragging .cell { cursor: grabbing; }
 .cell.movable:hover .piece { transform: scale(1.07); }
 .cell.win .piece { animation: celebrate .9s .3s ease-in-out 2; }
 @keyframes celebrate { 50% { transform: scale(1.2) rotate(-6deg); } }

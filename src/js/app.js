@@ -63,6 +63,8 @@ const state = load();
 let game = restoreGame() ?? newGameState();
 let selected = null; // index of the piece chosen to move
 let resultShown = false;
+let drag = null; // a piece being dragged in the move phase (pointer state, see onPointerDown)
+let suppressClick = false; // set briefly after a drag so its trailing click is ignored
 
 function chooseStarter() {
   const { starter } = state.settings;
@@ -113,8 +115,9 @@ function buildBoard() {
     cell.className = 'cell';
     cell.dataset.index = String(i);
     cell.setAttribute('role', 'gridcell');
-    cell.addEventListener('click', () => onCell(i));
+    cell.addEventListener('click', () => { if (!suppressClick) onCell(i); });
     cell.addEventListener('keydown', (e) => onCellKey(e, i));
+    cell.addEventListener('pointerdown', (e) => onPointerDown(e, i));
     boardEl.append(cell);
     cells.push(cell);
   }
@@ -131,8 +134,8 @@ function render({ enter = null, moved = null } = {}) {
   const movableSet = new Set(actions.filter((a) => a.type === 'move').map((a) => a.from));
   const targets = new Set(selected !== null ? targetsFrom(game, selected) : []);
 
-  // FLIP for a moved piece: remember where it started.
-  const fromRect = moved ? cells[moved.from].getBoundingClientRect() : null;
+  // FLIP for a moved piece: remember where it started (the drop point when it was dragged).
+  const fromRect = moved ? (moved.fromRect ?? cells[moved.from].getBoundingClientRect()) : null;
 
   cells.forEach((cell, i) => {
     const owner = game.board[i];
@@ -155,6 +158,7 @@ function render({ enter = null, moved = null } = {}) {
     if (canPick) cell.classList.add('movable');
     if (isTarget) cell.classList.add(state.settings.hints ? 'target' : 'hidden-target', `for-${game.turn}`);
     if (selected === i) cell.classList.add('selected');
+    if (drag?.active && drag.from === i) cell.classList.add('lifted');
     if (game.winLine?.includes(i)) cell.classList.add('win');
     cell.disabled = !(canDrop || canPick || isTarget || selected === i);
     cell.setAttribute('aria-label', `${pos(i)}: ${owner ? label(owner) + ' ' + owner : 'empty'}${selected === i ? ', selected' : ''}`);
@@ -257,6 +261,124 @@ function onCell(i) {
     return;
   }
   shake(i);
+}
+
+// ---------- dragging (move phase; mouse, pen and touch via pointer events) ----------
+const DRAG_THRESHOLD = 6; // px the pointer must travel before a press becomes a drag
+
+function cellAt(x, y) {
+  const el = document.elementFromPoint(x, y)?.closest('.cell');
+  return el && boardEl.contains(el) ? Number(el.dataset.index) : null;
+}
+
+function onPointerDown(e, i) {
+  if (drag || (e.pointerType === 'mouse' && e.button !== 0)) return;
+  if (game.status !== 'playing' || phase(game) !== 'move') return;
+  if (game.board[i] !== game.turn || targetsFrom(game, i).length === 0) return;
+  suppressClick = false;
+  drag = { from: i, id: e.pointerId, x0: e.clientX, y0: e.clientY, active: false, el: null, over: null };
+  window.addEventListener('pointermove', onPointerMove);
+  window.addEventListener('pointerup', onPointerUp);
+  window.addEventListener('pointercancel', onPointerCancel);
+}
+
+function startDrag() {
+  drag.active = true;
+  selected = drag.from;
+  sound('select');
+  render();
+  const rect = cells[drag.from].getBoundingClientRect();
+  const el = document.createElement('div');
+  el.className = 'drag-piece';
+  el.style.width = `${rect.width}px`;
+  el.style.height = `${rect.height}px`;
+  el.append(pieceSvg(game.turn));
+  document.body.append(el);
+  document.body.classList.add('dragging');
+  drag.el = el;
+}
+
+function placeDragPiece(x, y) {
+  const { el } = drag;
+  el.style.left = `${x - el.offsetWidth / 2}px`;
+  el.style.top = `${y - el.offsetHeight / 2}px`;
+}
+
+function onPointerMove(e) {
+  if (e.pointerId !== drag.id) return;
+  if (!drag.active) {
+    if (Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) < DRAG_THRESHOLD) return;
+    startDrag();
+  }
+  e.preventDefault();
+  placeDragPiece(e.clientX, e.clientY);
+  const at = cellAt(e.clientX, e.clientY);
+  const over = at !== null && targetsFrom(game, drag.from).includes(at) ? at : null;
+  if (over !== drag.over) {
+    if (drag.over !== null) cells[drag.over].classList.remove('drag-over');
+    if (over !== null) cells[over].classList.add('drag-over');
+    drag.over = over;
+  }
+}
+
+function endDrag() {
+  window.removeEventListener('pointermove', onPointerMove);
+  window.removeEventListener('pointerup', onPointerUp);
+  window.removeEventListener('pointercancel', onPointerCancel);
+  document.body.classList.remove('dragging');
+  const d = drag;
+  drag = null;
+  if (d.active) {
+    // The browser may still fire a click for this press; it must not toggle the selection.
+    suppressClick = true;
+    setTimeout(() => { suppressClick = false; }, 350);
+  }
+  return d;
+}
+
+/** Slide the floating piece back to its hole, then drop it. */
+function returnDragPiece(d) {
+  const { el } = d;
+  const home = cells[d.from].getBoundingClientRect();
+  el.classList.add('returning');
+  el.style.left = `${home.left}px`;
+  el.style.top = `${home.top}px`;
+  cells[d.from].classList.add('lifted');
+  setTimeout(() => { el.remove(); cells[d.from].classList.remove('lifted'); }, 220);
+}
+
+function onPointerUp(e) {
+  if (e.pointerId !== drag.id) return;
+  const d = endDrag();
+  if (!d.active) return; // a plain press: the click handler deals with it
+  const to = cellAt(e.clientX, e.clientY);
+  if (to !== null && targetsFrom(game, d.from).includes(to)) {
+    const fromRect = d.el.getBoundingClientRect();
+    d.el.remove();
+    selected = null;
+    commit({ type: 'move', from: d.from, to }, { moved: { from: d.from, to, fromRect } });
+    return;
+  }
+  if (to === d.from) {
+    // Dropped back where it started: leave it selected, as a tap would.
+    d.el.remove();
+    render();
+    focusCell(d.from);
+    return;
+  }
+  selected = null;
+  render();
+  returnDragPiece(d);
+  sound('nope');
+}
+
+function onPointerCancel(e) {
+  if (e.pointerId !== drag.id) return;
+  const d = endDrag();
+  if (!d.active) return;
+  selected = null;
+  render();
+  returnDragPiece(d);
 }
 
 function commit(action, renderOpts) {

@@ -34,8 +34,8 @@ before(async () => {
 });
 after(async () => { await browser?.close(); server?.close(); });
 
-async function freshPage(viewport = { width: 1280, height: 860 }) {
-  const context = await browser.newContext({ viewport });
+async function freshPage(viewport = { width: 1280, height: 860 }, contextOptions = {}) {
+  const context = await browser.newContext({ viewport, ...contextOptions });
   const page = await context.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
@@ -170,6 +170,76 @@ test('diagonals variant: off by default, wins when turned on', async () => {
   assert.match(await page.locator('#win-line').getAttribute('d'), /^M\S+ \S+L/);
   await page.locator('#dlg-result[open]').waitFor();
   assert.match(await page.locator('#result-detail').innerText(), /diagonal/);
+  await context.close();
+});
+
+async function centre(page, i) {
+  const b = await cell(page, i).boundingBox();
+  return { x: b.x + b.width / 2, y: b.y + b.height / 2 };
+}
+
+async function mouseDrag(page, from, to) {
+  const a = await centre(page, from); const b = await centre(page, to);
+  await page.mouse.move(a.x, a.y);
+  await page.mouse.down();
+  await page.mouse.move(b.x, b.y, { steps: 8 });
+  await page.mouse.up();
+}
+
+async function touchDrag(page, from, to) {
+  const cdp = await page.context().newCDPSession(page);
+  const a = await centre(page, from); const b = await centre(page, to);
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [a] });
+  for (let k = 1; k <= 8; k++) {
+    const p = { x: a.x + ((b.x - a.x) * k) / 8, y: a.y + ((b.y - a.y) * k) / 8 };
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [p] });
+  }
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+}
+
+test('move phase: drag a piece with the mouse', async () => {
+  const { page, context } = await freshPage();
+  // X: 1 4 6  O: 0 2 5.
+  for (const i of [1, 0, 4, 2, 6, 5]) await cell(page, i).click();
+  // Dropping on a hole that is not a neighbour sends the piece back.
+  await mouseDrag(page, 6, 8);
+  let g = await state(page);
+  assert.equal(g.history.length, 6);
+  assert.equal(g.board[6], 'X');
+  await page.locator('.drag-piece').waitFor({ state: 'detached', timeout: 2000 }); // slides home, then goes
+  // Dropping on the piece's own hole leaves it selected, like a tap.
+  const a = await centre(page, 6); const b = await centre(page, 7);
+  await page.mouse.move(a.x, a.y);
+  await page.mouse.down();
+  await page.mouse.move(b.x, b.y, { steps: 4 });
+  await page.mouse.move(a.x, a.y, { steps: 4 });
+  await page.mouse.up();
+  assert.equal(await page.locator('.cell.selected[data-index="6"]').count(), 1);
+  assert.equal((await state(page)).history.length, 6);
+  // A real drag onto a neighbour moves it and completes column 1-4-7.
+  await mouseDrag(page, 6, 7);
+  g = await state(page);
+  assert.equal(g.board[7], 'X');
+  assert.equal(g.board[6], null);
+  assert.equal(g.status, 'won');
+  await context.close();
+});
+
+test('move phase: drag a piece with a finger', async () => {
+  const { page, context } = await freshPage({ width: 390, height: 780 }, { hasTouch: true, isMobile: true });
+  for (const i of [1, 0, 4, 2, 6, 5]) await cell(page, i).tap();
+  const scrollBefore = await page.evaluate(() => window.scrollY);
+  await touchDrag(page, 6, 3);
+  const g = await state(page);
+  assert.equal(g.board[3], 'X');
+  assert.equal(g.board[6], null);
+  assert.equal(g.turn, 'O');
+  assert.equal(await page.evaluate(() => window.scrollY), scrollBefore, 'dragging does not scroll the page');
+  // Tapping still works after a drag. (Chrome drops a tap that lands within ms of a gesture ending.)
+  await page.waitForTimeout(400);
+  await cell(page, 5).tap();
+  await cell(page, 8).tap();
+  assert.equal((await state(page)).board[8], 'O');
   await context.close();
 });
 

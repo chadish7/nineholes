@@ -18,6 +18,7 @@ If a player has no legal move, their turn passes. If neither player can move, or
 - Settings: traditional adjacent moves or the "move anywhere" variant; a "diagonals win" variant (the board shows dashed diagonal lines, and they also count as three in a row; pieces still move only along the solid lines); who starts (alternate, loser starts, always X, always O); sound effects; move hints.
 - Editable player names, a running score with draws, and undo (undoing a winning move takes the win back off the score).
 - The game, scores, names, theme and settings are saved in the browser's `localStorage`, so a reload resumes the game.
+- In the move phase, tap a piece and then a hole, or drag the piece there with a mouse, pen or finger. A piece dropped anywhere illegal slides back home.
 - Keyboard play (Tab or arrow keys to move between holes, Enter or Space to act, Esc to cancel a selection), screen-reader labels, and reduced-motion support.
 - Responsive layout for phones, tablets and desktops. Installable as a web app via the manifest.
 
